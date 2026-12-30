@@ -1,0 +1,67 @@
+# mietkartei
+
+> mietkartei ist eine Open-Source-Hausverwaltung für Privatvermieter in Deutschland, gedacht für eine einzelne Wohnung bis zu rund zwanzig Wohnungen. Sie führt Mieten, Bankumsätze und die Betriebskostenabrechnung (Nebenkostenabrechnung) an einem Ort und zeigt zu jedem Betrag den Rechenweg. Über ihren MCP-Server lässt sie sich mit KI-Assistenten wie Gemini, Claude und ChatGPT verbinden. Sie wird in Deutschland entwickelt und läuft gehostet unter app.mietkartei.de, mit Datenbank und Dokumenten in der EU, oder selbst betrieben als ein Docker-Container. Der Code steht unter der AGPL-3.0.
+
+Zum Ausprobieren gibt es eine Demo mit Beispieldaten unter https://demo.mietkartei.de, ohne Anmeldung.
+
+Was mietkartei kann:
+
+- KI-Anbindung: Über den MCP-Server unter https://app.mietkartei.de/mcp verbinden sich Gemini, Claude (claude.ai, Claude-App, Claude Code), ChatGPT und andere MCP-Clients mit dem eigenen Bestand, in claude.ai und ChatGPT per OAuth ohne Schlüssel. Der Assistent liest Mietkonten, Rückstände, Mahnstand, Abrechnungen, Steuerübersicht und Fristen und bucht mit Schreibrechten auf Wunsch Zahlungen, erfasst Belege und legt Aufgaben an. Dieselben Daten gibt es als REST-API.
+- Betriebskostenabrechnung mit Kostenarten nach Betriebskostenverordnung, tagesgenauer Umlage, Umlageschlüsseln je Kostenart und CO₂-Kostenaufteilung; die Abrechnung je Mieter gibt es als PDF, mit Vergleich zum Vorjahr je Kostenart, und die Belege für die Belegeinsicht als ZIP mit Belegübersicht. Jede Abrechnung hat ein Prüfprotokoll als Anlage, und der Entwurf weist auf Kostenarten hin, die weit über dem Betriebskostenspiegel des Deutschen Mieterbunds liegen.
+- Mietkonto mit Soll und Ist je Mietvertrag, Rückständen und Kaution.
+- Bankimport von Kontoauszügen mit Zuordnungsvorschlägen und -regeln.
+- Objekte, Einheiten, Mieter und Mietverträge mit Index- und Staffelmiete.
+- Neuvermietung: Interessenten erfassen, datenschutzgerechte Mieterselbstauskunft per geheimem Link oder als PDF, Nachweise abhaken, Bewerber mit Mietbelastung vergleichen und den gewählten mit einem Klick als Mieter mit Mietvertrag anlegen; abgelehnte Bewerber werden nach drei Monaten automatisch gelöscht.
+- Zähler und Abrechnungskreise, Dokumente, Aufgaben und Fristen.
+- Mitverwalter, Datenübernahme aus Excel oder CSV, Änderungsprotokoll und vollständiger Export als ZIP (alle Einträge als JSON, alle Dokumente im Original), der sich in eine andere mietkartei-Instanz einspielen lässt, etwa von app.mietkartei.de auf den eigenen Server und zurück.
+
+Was es kostet: Selbst betrieben ist mietkartei kostenlos und ohne Einschränkungen, der komplette Code ist Open Source unter der AGPL-3.0. Die gehostete Version unter app.mietkartei.de kostet 5 € im Monat oder 45 € im Jahr inklusive Mehrwertsteuer, mit 30 Tagen kostenlosem Test und jederzeit kündbar. Der Preis ist pauschal, ohne Aufschlag pro Einheit und ohne Zusatzmodule.
+
+Für wen: Privatvermieter, die für große Verwaltungsprogramme zu klein und für Excel zu groß sind.
+
+Worauf mietkartei setzt: nachvollziehbar gerechnete Umlagen, kein Lock-in (offener Code und vollständiger Export, Daten und Software bleiben auch ohne den Anbieter nutzbar) und kein Datengeschäft (kein Geld mit Nutzer- oder Mieterdaten, keine Werbung, Inserate oder Lead-Vermittlung; das Abo der gehosteten Version deckt Server und Weiterentwicklung).
+
+## Links
+
+- [Startseite](https://mietkartei.de/): Überblick über das Produkt
+- [Preise](https://mietkartei.de/preise/): Selbst betrieben kostenlos als Open Source, gehostet 5 € im Monat oder 45 € im Jahr inklusive Mehrwertsteuer
+- [Häufige Fragen](https://mietkartei.de/fragen/): Zielgruppe, Kosten, Nebenkostenabrechnung, KI-Assistenten, Bankimport, Datenübernahme, Datenhaltung und Selbsthosten
+- [Demo](https://demo.mietkartei.de/): eigener Beispielbestand ohne Anmeldung, wird nach 24 Stunden gelöscht
+- [Ratgeber](https://mietkartei.de/ratgeber/): Mietrecht, Heiz- und Betriebskosten für private Vermieter, auch als [RSS-Feed](https://mietkartei.de/ratgeber/feed.xml)
+- [Nebenkostenabrechnung](https://mietkartei.de/nebenkostenabrechnung/): wie mietkartei die Betriebskostenabrechnung erstellt und prüft, mit häufigen Fragen zu Frist, umlagefähigen Kosten und Umlageschlüsseln
+- [Beispielabrechnung in der Demo](https://demo.mietkartei.de/demo?ziel=abrechnung): öffnet die Demo direkt auf einer fertigen Betriebskostenabrechnung für ein Mehrfamilienhaus
+- [Rechenbeispiele](https://mietkartei.de/rechenbeispiele/): Betriebskostenabrechnung Schritt für Schritt (Mieterwechsel mitten im Monat, Leerstand, Wasser nach Zählern, Heizkosten mit CO₂-Aufteilung, Personenwechsel mit Personentagen), unabhängig nachgerechnet und als automatischer Test auf den Cent geprüft, je mit einer Muster-Nebenkostenabrechnung als PDF (etwa https://mietkartei.de/rechenbeispiele/mieterwechsel/muster-nebenkostenabrechnung.pdf)
+- [Dokumentation](https://docs.mietkartei.de/): Anleitungen zu mietkartei, als ein Textdokument unter [llms-full.txt](https://docs.mietkartei.de/llms-full.txt)
+- [Erste Schritte mit einer Beispielwohnung](https://docs.mietkartei.de/anleitungen/erste-schritte/) vom Anlegen des Objekts bis zur ersten Mietzahlung
+- [Von Excel umsteigen](https://docs.mietkartei.de/anleitungen/von-excel-umsteigen/) oder den Bestand aus CSV-Dateien, Mietverträgen und Vorjahresabrechnungen übernehmen
+- [Neuvermietung und Mietinteressenten](https://docs.mietkartei.de/anleitungen/neuvermietung/): Interessenten sammeln, Mieterselbstauskunft per Link oder PDF, Bewerber vergleichen und mit einem Klick Mieter und Mietvertrag anlegen
+- [Mietvertrag anlegen](https://docs.mietkartei.de/anleitungen/mietvertrag/) und Mieterhöhungen bei Indexmiete, Staffelmiete oder fester Miete vorbereiten
+- [Mietkaution buchen](https://docs.mietkartei.de/anleitungen/kaution/) und mit Zinsen und Einbehalten abrechnen
+- [Eigentumswohnung vermieten](https://docs.mietkartei.de/anleitungen/eigentumswohnung/): Verwalter, Miteigentumsanteile, Kosten aus der Hausgeldabrechnung und Abgleich mit dem Hausgeld
+- [Mietkonto prüfen](https://docs.mietkartei.de/anleitungen/mietkonto/), Zahlungen buchen und Mahnungen mit Frist erstellen
+- [Kontoauszüge importieren](https://docs.mietkartei.de/anleitungen/kontoauszuege-importieren/): Mietzahlungen per camt.053 oder CSV zuordnen
+- [Rendite und Cashflow nachvollziehen](https://docs.mietkartei.de/anleitungen/rendite-und-finanzierung/) und die Anschlussfinanzierung planen
+- [Nebenkostenabrechnung erstellen](https://docs.mietkartei.de/anleitungen/nebenkostenabrechnung/): Schritt für Schritt von den Belegen bis zum PDF je Mieter
+- [Umlageschlüssel](https://docs.mietkartei.de/anleitungen/umlageschluessel/): welcher Schlüssel für welche Kostenart passt
+- [Steuerübersicht für die Anlage V](https://docs.mietkartei.de/anleitungen/steuer/): Einnahmen und Werbungskosten je Objekt und Jahr nach den Zeilen der Anlage V, als PDF und CSV
+- [Mieterportal](https://docs.mietkartei.de/anleitungen/mieterportal/): Mieter sehen Abrechnungen und freigegebene Dokumente über einen geheimen Link und melden Zählerstände und Schäden, ohne Konto
+- [Termine für Wartungen und Zählerablesungen](https://docs.mietkartei.de/anleitungen/terminvergabe/) per Link oder QR-Code vergeben
+- [Wartungen und Prüfungen](https://docs.mietkartei.de/anleitungen/wartung/) für Geräte und Anlagen planen, Aufträge und Nachweise festhalten
+- [Briefe und Serienbriefe](https://docs.mietkartei.de/anleitungen/serienbriefe/) mit Platzhaltern vorbereiten und je Mietvertrag als PDF ablegen
+- [Dokumente ablegen und freigeben](https://docs.mietkartei.de/anleitungen/dokumente/) oder auf der eigenen Instanz aus Paperless-ngx übernehmen
+- [Benachrichtigungen einrichten](https://docs.mietkartei.de/anleitungen/benachrichtigungen/): Hinweise zu Fristen und Aufgaben per E-Mail, als Mitteilung auf Handy und Computer oder per Webhook
+- [Zugänge verwalten](https://docs.mietkartei.de/anleitungen/zugaenge/), Lesezugriff vergeben und die Zwei-Faktor-Authentifizierung einrichten
+- [KI-Assistenten anbinden](https://docs.mietkartei.de/anleitungen/ki-assistenten/): MCP-Server unter https://app.mietkartei.de/mcp (OAuth für claude.ai und ChatGPT, sonst API-Schlüssel) und REST-API
+- [Umziehen und Daten mitnehmen](https://docs.mietkartei.de/anleitungen/umziehen/): Export herunterladen und in eine andere Instanz einspielen, mit allen Dokumenten und dem Änderungsprotokoll
+- [Selbst hosten](https://docs.mietkartei.de/selbst-hosten/): mietkartei im eigenen Cloudflare-Konto (Workers Paid, rund 5 US-Dollar im Monat, ohne Domain), mit Docker oder aus dem Quellcode betreiben
+- [Quellcode auf GitHub](https://github.com/OliverHennhoefer/mietkartei.de): Code, Fehlerberichte und Funktionswünsche
+
+## Ratgeber
+
+<!-- guides -->
+
+## Optional
+
+- [Impressum](https://mietkartei.de/impressum/): Anbieter und Kontakt
+- [Datenschutzerklärung](https://mietkartei.de/datenschutz/): Verarbeitung von Daten auf der Website
+- [Auftragsverarbeitung](https://mietkartei.de/auftragsverarbeitung/): Vertrag nach Art. 28 DSGVO für Vermieter in der gehosteten App

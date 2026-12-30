@@ -1,0 +1,790 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1792427398335,
+      "tag": "0000_init",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1792438379430,
+      "tag": "0001_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1792565286438,
+      "tag": "0002_audit_log_and_portfolio",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1792577033051,
+      "tag": "0003_tenants_leases_deposits",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1792577038396,
+      "tag": "0004_backfill_lease_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1792579105195,
+      "tag": "0005_rent_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1792579106260,
+      "tag": "0006_backfill_ledger_start",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1792583391148,
+      "tag": "0007_rent_adjustments",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1792586187211,
+      "tag": "0008_banking",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1792587777222,
+      "tag": "0009_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1792589255679,
+      "tag": "0010_operating_costs_setup",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1792591282190,
+      "tag": "0011_session_created_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1792592152647,
+      "tag": "0012_account_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1792593625116,
+      "tag": "0013_meters_and_cost_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1792593626237,
+      "tag": "0014_documents_cost_item_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1792596875227,
+      "tag": "0015_operating_cost_statements",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1792596876207,
+      "tag": "0016_nullable_charge_due_date",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1792597743902,
+      "tag": "0017_co2_cost_split",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1792600956363,
+      "tag": "0018_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1792607940384,
+      "tag": "0019_accounts_managers",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1792609534258,
+      "tag": "0020_registration_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1792615251242,
+      "tag": "0021_subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1792791970349,
+      "tag": "0022_expenses",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1792796296092,
+      "tag": "0023_recurring_deadlines",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1792797287883,
+      "tag": "0024_payment_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1792798622152,
+      "tag": "0025_api_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1792800908917,
+      "tag": "0026_tenant_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1792829474203,
+      "tag": "0027_drop_tenant_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1792854464040,
+      "tag": "0028_rent_charge_reversal_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1792858793439,
+      "tag": "0029_invitation_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1792865766309,
+      "tag": "0030_global_consumer_price_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1792868731793,
+      "tag": "0031_archive_properties_and_tenants",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1792869923698,
+      "tag": "0032_property_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1792869924510,
+      "tag": "0033_base_rates",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1792870667205,
+      "tag": "0034_trial_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1792877931536,
+      "tag": "0035_oauth",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1792880658533,
+      "tag": "0036_condominiums",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1792880877790,
+      "tag": "0037_association_statements",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1792883574425,
+      "tag": "0038_tax_overview",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1792922854337,
+      "tag": "0039_financing",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1792926024134,
+      "tag": "0040_subscription_price",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1792956421007,
+      "tag": "0041_bank_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1792957379335,
+      "tag": "0042_direct_amounts_per_lease",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1792958602415,
+      "tag": "0043_drop_founder",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1792964962327,
+      "tag": "0044_property_maps",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "6",
+      "when": 1793001284507,
+      "tag": "0045_property_positions",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "6",
+      "when": 1793104016892,
+      "tag": "0046_theme",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1793220029872,
+      "tag": "0047_rent_comparison",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1793221626997,
+      "tag": "0048_deposit_settlements",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1793223251175,
+      "tag": "0049_handover_protocols",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1793224340180,
+      "tag": "0050_deadline_mails",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "6",
+      "when": 1793225391927,
+      "tag": "0051_repairs",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "6",
+      "when": 1793256148618,
+      "tag": "0052_service_providers",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "6",
+      "when": 1793307619157,
+      "tag": "0053_foreign_key_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1793308762787,
+      "tag": "0054_lease_tenant_dates",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "6",
+      "when": 1793558137150,
+      "tag": "0055_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "6",
+      "when": 1793645132538,
+      "tag": "0056_parking_rent",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "6",
+      "when": 1793654818562,
+      "tag": "0057_push_channels",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "6",
+      "when": 1793804700446,
+      "tag": "0058_dismissed_hints",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "6",
+      "when": 1793966735696,
+      "tag": "0059_tenant_birth_date",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "6",
+      "when": 1793981709066,
+      "tag": "0060_lease_main_tenant",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "6",
+      "when": 1793982771036,
+      "tag": "0061_user_amount_input",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "6",
+      "when": 1794672934947,
+      "tag": "0062_lettings",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "6",
+      "when": 1794676267490,
+      "tag": "0063_deleted_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "6",
+      "when": 1795457130588,
+      "tag": "0064_contra_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "6",
+      "when": 1795458684155,
+      "tag": "0065_datev_numbers",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "6",
+      "when": 1795463594201,
+      "tag": "0066_split_expenses",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "6",
+      "when": 1795795380647,
+      "tag": "0067_tenant_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "6",
+      "when": 1796129456504,
+      "tag": "0068_audit_actor_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "6",
+      "when": 1796132194697,
+      "tag": "0069_foreign_keys_without_actions",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "6",
+      "when": 1796132474082,
+      "tag": "0070_memberships",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "6",
+      "when": 1796135553076,
+      "tag": "0071_soft_references_as_foreign_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1796136357785,
+      "tag": "0072_tenant_company_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "6",
+      "when": 1796213313787,
+      "tag": "0073_document_storage_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1796375900120,
+      "tag": "0074_document_expense",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1796462696044,
+      "tag": "0075_nav_sections",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1796463352044,
+      "tag": "0076_heated_area",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "6",
+      "when": 1796466801099,
+      "tag": "0077_viewing_slots",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "6",
+      "when": 1796467200000,
+      "tag": "0078_query_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "6",
+      "when": 1796823543571,
+      "tag": "0079_feedback_sends",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "6",
+      "when": 1797252775971,
+      "tag": "0080_rule_direction",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "6",
+      "when": 1797338067440,
+      "tag": "0081_assistant",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "6",
+      "when": 1797341550110,
+      "tag": "0082_assistant_app_control",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "6",
+      "when": 1797447412734,
+      "tag": "0083_tax_relief",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "6",
+      "when": 1797589882783,
+      "tag": "0084_expense_cost_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "6",
+      "when": 1797880088345,
+      "tag": "0085_update_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "6",
+      "when": 1797886940678,
+      "tag": "0086_appointments",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "6",
+      "when": 1798278100261,
+      "tag": "0087_property_capping_percent",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "6",
+      "when": 1798306587248,
+      "tag": "0088_handover_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "6",
+      "when": 1798310970697,
+      "tag": "0089_portal_statements",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "6",
+      "when": 1798313879625,
+      "tag": "0090_correspondence",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "6",
+      "when": 1798314114246,
+      "tag": "0091_maintenance",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "6",
+      "when": 1798321090683,
+      "tag": "0092_tax_allocation",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "6",
+      "when": 1798321726450,
+      "tag": "0093_property_ownership",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "6",
+      "when": 1798322935857,
+      "tag": "0094_association_import",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "6",
+      "when": 1798323350168,
+      "tag": "0095_statement_heating",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "6",
+      "when": 1798323770758,
+      "tag": "0096_receipt_inbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "6",
+      "when": 1798376685609,
+      "tag": "0097_payment_periods",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "6",
+      "when": 1798383560259,
+      "tag": "0098_deadline_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "6",
+      "when": 1798383811336,
+      "tag": "0099_property_loans",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "6",
+      "when": 1798383901900,
+      "tag": "0100_rent_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "6",
+      "when": 1798383930162,
+      "tag": "0101_user_factors",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "6",
+      "when": 1798383939067,
+      "tag": "0102_paperless_imports",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "6",
+      "when": 1798443604004,
+      "tag": "0103_lease_party_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "6",
+      "when": 1798535169015,
+      "tag": "0104_room_leases",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "6",
+      "when": 1798535681418,
+      "tag": "0105_room_allocation",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "6",
+      "when": 1798536405068,
+      "tag": "0106_room_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "6",
+      "when": 1798549463938,
+      "tag": "0107_meter_calibration",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "6",
+      "when": 1798555171001,
+      "tag": "0108_instalment_agreements",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "6",
+      "when": 1798585371055,
+      "tag": "0109_loan_refinancing",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "6",
+      "when": 1798627748413,
+      "tag": "0110_agreed_allocation_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "6",
+      "when": 1798628042048,
+      "tag": "0111_lease_letter_language",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+# Package Managers
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
+bun.lockb
+
+# Miscellaneous
+/static/
+/drizzle/
+/.e2e/
+/coverage/
+/data/
+
+# Generated map data (scripts/germany-map.js)
+/src/lib/map/germany-outline.ts
+/src/lib/map/germany-shapes.ts
+/src/lib/server/postal-codes-data.ts
+
+# Generated Gemeinde table (scripts/municipalities.py)
+/src/lib/server/municipalities-data.ts
+
+# Generated law texts (scripts/law.py)
+/src/lib/server/law-data.ts

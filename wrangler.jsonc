@@ -1,0 +1,46 @@
+// A self-hosted copy of mietkartei on someone's own Cloudflare account, at a workers.dev address
+// and without a domain. The "Deploy to Cloudflare" button in docs/selbst-hosten.md copies this
+// repository, creates the D1 database and the R2 bucket below and fills in their ids here, then
+// runs the build and deploy scripts of package.json. The hosted app.mietkartei.de deploys
+// app/wrangler.jsonc instead. The build hands this file to adapter-cloudflare (WRANGLER_CONFIG),
+// which sets the Worker and the assets directory and writes the configuration of the build to
+// app/.svelte-kit/cloudflare/worker/wrangler.json; the deploy script deploys that one.
+//
+// Compared with that one: no custom domain, no subscription, no street map (the property list
+// shows the outline of Germany), and mails stay in the outbox table, since sending them needs a
+// domain of one's own. The first person registers with the secret SETUP_CODE. Workers Paid is
+// needed, because hashing a password takes more CPU time than the Free plan allows.
+{
+	"$schema": "./app/node_modules/wrangler/config-schema.json",
+	"name": "mietkartei",
+	// The scheduled jobs, the weekly Fristenübersicht and the Hinweise at the hour each user chose,
+	// every hour.
+	"triggers": { "crons": ["0 * * * *"] },
+	"compatibility_date": "2026-10-01",
+	"compatibility_flags": ["nodejs_als"],
+	"workers_dev": true,
+	// Variables set later in the dashboard, such as GENESIS_API_TOKEN, survive every deployment.
+	"keep_vars": true,
+	"vars": {
+		"MAIL_TRANSPORT": "outbox"
+	},
+	"assets": { "binding": "ASSETS" },
+	"ratelimits": [
+		{ "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+		{ "name": "API_LIMITER", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+		{ "name": "FEEDBACK_LIMITER", "namespace_id": "1005", "simple": { "limit": 1, "period": 60 } }
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "mietkartei",
+			"migrations_dir": "app/drizzle","database_id": "7e1a43e8-2eda-4eb1-9999-1e1f51f44114"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "DOCUMENTS",
+			"bucket_name": "mietkartei-documents","preview_bucket_name": "mietkartei-documents"
+		}
+	]
+}

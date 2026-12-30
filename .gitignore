@@ -1,0 +1,25 @@
+/.venv/
+/site/
+/dist/
+/.cache/
+/.svelte-kit/
+/node_modules/
+/docs/assets/brand/
+__pycache__/
+*.py[cod]
+.DS_Store
+/PRD.md
+/TDD.md
+
+# Lokale Anweisungen und Einstellungen für KI-Agenten
+/AGENTS.md
+CLAUDE.local.md
+/.claude/*
+!/.claude/settings.json
+!/.claude/hooks/
+!/.claude/rules/
+AGENTS.override.md
+
+# Self-hosting on Cloudflare (wrangler.jsonc)
+/.dev.vars
+/.wrangler/

@@ -1,0 +1,75 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 3
+    # The container image of scorecard-action v2.6.0 cannot be pulled; see scorecard.yml.
+    ignore:
+      - dependency-name: ossf/scorecard-action
+        versions: ["2.6.0"]
+    labels:
+      - abhängigkeiten
+      - wartung
+    commit-message:
+      prefix: wartung
+  - package-ecosystem: pip
+    directories: ["/docs", "/verification"]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 3
+    labels:
+      - abhängigkeiten
+      - wartung
+    commit-message:
+      prefix: wartung
+  - package-ecosystem: npm
+    directory: "/app"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    groups:
+      app-dependencies:
+        update-types: [minor, patch]
+    # 4.2 moves the text of inline elements (span, option, button) onto lines of its own, which
+    # adds visible spaces in 55 components. Stays on 4.1 until that is reformatted and checked.
+    # 10 reads cloudflare.config.ts instead of wrangler.jsonc and needs the cf CLI to deploy (GA
+    # since 2026-12-08). The Deploy to Cloudflare button of self-hosted copies still reads
+    # wrangler.jsonc, and keep_vars has no equivalent. Stays on 9 until both are covered; see #472.
+    # TypeScript 7 removes the classic JS compiler API; typescript-eslint still requires <6.1.0
+    # and svelte-check TypeScript 7.1 support is still experimental. Stays on 6 until supported.
+    ignore:
+      - dependency-name: prettier-plugin-svelte
+        versions: [">=4.2.0"]
+      - dependency-name: "@sveltejs/adapter-cloudflare"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+    labels:
+      - abhängigkeiten
+      - wartung
+    commit-message:
+      prefix: wartung
+  - package-ecosystem: docker
+    directory: "/app"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 2
+    labels:
+      - abhängigkeiten
+      - wartung
+    commit-message:
+      prefix: wartung

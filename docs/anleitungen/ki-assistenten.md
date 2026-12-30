@@ -1,0 +1,242 @@
+---
+title: KI-Assistenten anbinden
+description: "Wie du Gemini, Claude, ChatGPT, Cursor oder einen anderen KI-Assistenten über den MCP-Server von mietkartei an deine Daten anbindest, was er lesen und ändern darf und wie die REST-API funktioniert."
+---
+
+# KI-Assistenten anbinden
+
+mietkartei hat einen MCP-Server. Über ihn kann ein KI-Assistent wie Gemini, Claude oder ChatGPT deine Daten lesen und auf Wunsch einzelne Dinge eintragen. Du kannst dann zum Beispiel fragen:
+
+- „Wer ist mit der Miete im Rückstand, und seit wann?“
+- „Welcher Mieter ist am wenigsten profitabel, und warum?“
+- „Wie hoch war meine Nettomietrendite im letzten Jahr, und wo liegen meine Nebenkosten über dem Betriebskostenspiegel?“
+- „Wie hoch sind die Verzugszinsen für den Rückstand im Vertrag Erdgeschoss links?“
+- „Welche Zahlen trage ich 2025 für die Lindenstraße in die Anlage V ein?“
+- „Welche Fristen stehen in den nächsten drei Monaten an?“
+- „Wie viele Plätze sind bei der Heizungswartung am Freitag noch frei?“
+- „Trag die Grundsteuer 2026 über 612,40 € für das Haus in der Lindenstraße ein.“
+- „Hier ist die Rechnung vom Klempner. Ordne den passenden Bankumsatz als Reparatur der Wohnung zu.“
+- „Auf dem Foto steht der Wasserzähler im Bad der Wohnung 3. Trag den Stand von heute ein.“
+
+MCP steht für Model Context Protocol, einen offenen Standard, über den KI-Assistenten mit anderen Programmen sprechen. Die Adresse des Servers ist `https://app.mietkartei.de/mcp`. Betreibst du mietkartei selbst, nimmst du stattdessen deine eigene Adresse mit `/mcp` am Ende.
+
+## Der Hilfe-Assistent in der App
+
+Unten rechts in mietkartei sitzt ein Hilfe-Assistent. Er nutzt dieselben Werkzeuge wie ein angebundener KI-Assistent, nur direkt im Chat der App. Was er darf, legst du als Vermieter unter **Einstellungen → Zugänge** fest, in derselben Liste wie deine Mitverwalter:
+
+- **Nur Hilfe** (Standard): Er beantwortet Fragen zur Bedienung und zur Vermietung aus der Dokumentation und sieht keine Daten deines Kontos.
+- **Leser**: Er liest die Daten deines Kontos und beantwortet Fragen wie „Wer ist mit der Miete im Rückstand?“. Ändern kann er nichts.
+- **Verwalter**: Er schlägt zusätzlich Änderungen vor, etwa eine neue Aufgabe oder eine Zahlung. Im Chat erscheint dann eine Karte mit allen Angaben. Ausgeführt wird erst, wenn die fragende Person auf **Ausführen** klickt. Die Änderung steht im Protokoll unter ihrem Namen.
+
+Für **Leser** und **Verwalter** bestätigst du, dass der Assistent dafür Daten deines Kontos an den Anbieter des Sprachmodells schickt, auch Namen, Verträge und Zahlungen deiner Mieter. Wechselt der Anbieter, antwortet er wieder nur aus der Dokumentation, bis du erneut bestätigst. Für Personen mit Lesezugriff liest er höchstens.
+
+Unter **Einstellungen → Zugänge** kannst du außerdem einen eigenen API-Schlüssel von Anthropic, OpenAI oder Google hinterlegen. Dann fragt der Assistent deinen Anbieter, rechnet direkt mit dir ab, und das Monatslimit entfällt. Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt. Löschen kannst du ihn jederzeit, auch wenn dein Konto nur noch lesbar ist.
+
+## claude.ai, Claude-App und ChatGPT
+
+Hier brauchst du keinen Schlüssel. Du trägst nur die Adresse ein und meldest dich bei mietkartei an:
+
+1. Füge in den Einstellungen deines Assistenten einen eigenen Connector hinzu. Bei Claude heißt das **Einstellungen → Connectors → Eigenen Connector hinzufügen**. Bei ChatGPT findest du es unter den Apps bzw. Connectors, je nach Tarif mit eingeschaltetem Entwicklermodus.
+2. Gib als Adresse `https://app.mietkartei.de/mcp` ein. Weitere Angaben wie eine Client-ID brauchst du nicht.
+3. Beim Verbinden öffnet sich mietkartei. Melde dich an, falls nötig. Danach siehst du, welche App zugreifen möchte und wohin es danach weitergeht.
+4. Wähle die Rechte (**Nur lesen** oder **Lesen und schreiben**) und klicke auf **Erlauben**.
+
+Die Verbindung erscheint danach unter **Einstellungen → KI-Assistenten → Verbundene Apps**. Dort trennst du sie auch wieder. Nutzt die App die Verbindung 90 Tage lang nicht, endet sie von selbst.
+
+## Andere Assistenten: API-Schlüssel anlegen
+
+Claude Code, Claude Desktop, Cursor und eigene Programme melden sich mit einem API-Schlüssel an. Den legst du in mietkartei unter **Einstellungen → KI-Assistenten** mit **Neuer Schlüssel** an:
+
+1. Gib dem Schlüssel einen Namen, an dem du ihn wiedererkennst, etwa „Claude auf dem Laptop“.
+2. Wähle die Rechte: **Nur lesen** reicht für Fragen. **Lesen und schreiben** braucht es, wenn der Assistent auch etwas eintragen soll.
+3. Wähle, wie lange der Schlüssel gilt (30, 90 oder 365 Tage).
+4. Kopiere den Schlüssel sofort. Er beginnt mit `mk_` und wird nur dieses eine Mal angezeigt.
+
+Unter dem neuen Schlüssel zeigt mietkartei gleich die passenden Befehle zum Einrichten an, mit deinem Schlüssel schon eingesetzt.
+
+## Einrichten
+
+### Claude Code
+
+```sh
+claude mcp add --transport http mietkartei https://app.mietkartei.de/mcp --header "Authorization: Bearer mk_…"
+```
+
+### Claude Desktop, Cursor und andere MCP-Clients
+
+Clients, die nur lokale MCP-Server starten, verbinden sich über das Hilfsprogramm `mcp-remote`. Dafür muss Node.js installiert sein. In die Konfigurationsdatei des Clients (bei Claude Desktop unter **Einstellungen → Entwickler → Konfiguration bearbeiten**) kommt:
+
+```json
+{
+  "mcpServers": {
+    "mietkartei": {
+      "command": "npx",
+      "args": [
+        "mcp-remote",
+        "https://app.mietkartei.de/mcp",
+        "--header",
+        "Authorization: Bearer mk_…"
+      ]
+    }
+  }
+}
+```
+
+Danach startest du den Client neu.
+
+## Was der Assistent darf
+
+Ein Schlüssel oder eine verbundene App hat dieselben Rechte wie du und sieht alle Daten deines Kontos, auch die persönlichen Daten deiner Mieter. Gib ihn nur Programmen, denen du vertraust.
+
+**Lesen** kann der Assistent Objekte und Einheiten, Mieter, Mietverträge mit Mietänderungen, Übergabeprotokollen, Kaution und Kautionsabrechnung, das Mietkonto jedes Vertrags, Salden und Rückstände, den Mahnstand mit Verzugszinsen, Belege, Kostenarten und Umlageschlüssel (inkl. eigener Anteile), Betriebskostenabrechnungen, Hausgeldabrechnungen von Eigentumswohnungen, Ausgaben, Bankkonten und Bankumsätze mit dem Zuordnungsvorschlag, Zähler mit allen Zählerständen, Dienstleister, Dokumente mit ihrer Zuordnung, das Protokoll der letzten Änderungen, die Auswertung mit Rendite und Cashflow, der Prognose und dem Nebenkosten-Vergleich, einen Vergleich der Mietverträge (was jeder Mieter gezahlt und an Kosten verursacht hat, mit Rückstand und Mahnungen), was die Miete eines Vertrags als Nächstes darf (Index, Staffel, Kappungsgrenze), die [Steuerübersicht](steuer.md) je Objekt und Jahr, Fristen und Aufgaben. Zu jeder gesetzlichen Frist nennt mietkartei die Rechtsgrundlage, und den Wortlaut der Paragraphen, die mietkartei anwendet (Mietrecht des BGB, Betriebskostenverordnung, Heizkostenverordnung, CO2-Kostenaufteilungsgesetz und einzelne Paragraphen des EStG), liest der Assistent in der aktuellen Fassung von [gesetze-im-internet.de](https://www.gesetze-im-internet.de/). So zitiert er das Gesetz statt aus dem Gedächtnis. Eine Rechtsberatung ersetzt das nicht.
+
+**Schreiben** kann der Assistent mit Schreibrechten fast alles, was du auch in mietkartei selbst machst:
+
+- Objekte, Einheiten und Mieter anlegen, ändern, archivieren und wieder zurückholen,
+- Mietverträge anlegen und ändern, Mieter hinzufügen, den Personenstand fortschreiben, eine Kündigung mit Vertragsende eintragen,
+- die Kaution buchen und abrechnen,
+- Zahlungen und Korrekturen auf dem Mietkonto buchen, Zahlungserinnerungen und Mahnungen schreiben,
+- Mietänderungen, Staffelstufen, Indexmieterhöhungen und Mieterhöhungen auf die Vergleichsmiete samt Zustimmung eintragen,
+- Belege, Kostenarten, Umlageschlüssel und Abrechnungskreise pflegen, die Betriebskostenabrechnung erstellen, freigeben und die Zustellung eintragen,
+- Hausgeldabrechnungen, Zähler und Zählerstände, Versicherungen, AfA, Schuldzinsen und Finanzierung erfassen,
+- Ausgaben, Aufgaben und Dienstleister anlegen, ändern und löschen,
+- [Terminvergaben](#terminvergabe) anlegen und Zeitfenster hinzufügen,
+- Bankumsätze zuordnen (bei Ausgaben auch aufgeteilt auf mehrere Gegenkonten oder Kategorien), ignorieren oder zurücknehmen, Gegenkonten und Zuordnungsregeln pflegen,
+- eine Neuvermietung mit Besichtigungsterminen, Interessenten, Selbstauskunft und Zusage führen,
+- den Link zum Mieterportal erstellen, Dokumente dort freigeben und gemeldete Zählerstände übernehmen,
+- Dokumente hochladen, lesen und zuordnen.
+
+So reicht es, dem Assistenten eine Rechnung oder das Foto eines Zählers zu zeigen: Er liest Betrag, Datum und Zählerstand ab, trägt sie ein und legt die Datei auf Wunsch gleich mit ab (über MCP bis 5 MB, über die [REST-API](#dokumente-hochladen) bis 10 MB).
+
+Eine Ausgabe kann der Assistent auf zwei bis vier Gegenkonten oder Kategorien aufteilen, etwa eine Darlehensrate auf Zinsen und Tilgung. Alle Teile gehören zum selben Objekt oder zur selben Einheit. Ohne deine Angabe übernimmt mietkartei das Objekt, wenn sich aus den Gegenkonten genau eines ergibt. Bei verschiedenen Objekten musst du das Objekt oder die Einheit für die gesamte Buchung angeben. Ohne Objektbezug zählt die Ausgabe zum gesamten Bestand.
+
+Im Hilfe-Assistenten siehst du vor der Bestätigung zu jedem Teil den Betrag und die Kategorie oder den Namen des Gegenkontos. Hast du eine Kontonummer hinterlegt, steht sie vor dem Namen.
+
+Jede Änderung läuft durch dieselben Prüfungen wie das Formular in mietkartei. Lehnt mietkartei eine Eingabe ab, bekommt der Assistent dieselbe Meldung, die du im Formular sehen würdest, und kann sie dir erklären. Briefe wie Mahnungen, Mieterhöhungen und Abrechnungen erstellt der Assistent nur. Ausdrucken oder verschicken musst du sie weiterhin selbst.
+
+Passt ein offener Bankumsatz zum Rückstand, stoppt mietkartei die Zahlungserinnerung oder Mahnung auch über die API. [Prüfe den Eingang im Mietkonto](kontoauszuege-importieren.md#vor-einer-zahlungserinnerung-oder-mahnung). Nur dort kannst du begründen, warum du das Schreiben trotz offener Treffer erstellst.
+
+Der Assistent kann [Übergabeprotokolle](neuvermietung.md#fotos-und-zahlerstande-zur-ubergabe) zum Mietvertrag lesen. Anlegen und bearbeiten kannst du sie nur in der App. Auch Konto, Einstellungen, Zugänge, Abo, das Einrichten des Bankabrufs und die Datenübernahme aus Dateien bleiben der App vorbehalten.
+
+Geht die Antwort unterwegs verloren, etwa weil der Client nicht länger warten wollte, ist die Buchung trotzdem da. Damit ein neuer Versuch sie nicht doppelt anlegt, geben Zahlung, Aufgabe, Beleg, Ausgabe und hochgeladenes Dokument eine selbst gewählte `requestId` mit (eine UUID). Bei allem anderen schaut der Assistent nach einem Fehler besser erst nach, ob der Eintrag schon da ist. Kommt derselbe Aufruf mit derselben `requestId` noch einmal, schreibt mietkartei nichts Neues und antwortet mit dem, was der erste Aufruf angelegt hat.
+
+Löschen kann der Assistent nur, was du auch in mietkartei löschen kannst, also etwa keinen Mieter mit Mietvertrag. Löschen, Beenden und Zurücknehmen sind als folgenreich gekennzeichnet, gute Clients fragen dann vorher nach. Jede Änderung steht unter deinem Namen im Protokoll unter **Einstellungen → Protokoll**.
+
+Außerdem gilt:
+
+- Hast du als Mitverwalter nur **Lesezugriff** auf ein Konto, darf auch der Assistent nur lesen, egal welche Rechte du beim Anlegen gewählt hast.
+- Läuft dein Testzeitraum ohne Abo ab, ist das Konto schreibgeschützt, auch für den Assistenten.
+- Änderst du dein Passwort, werden alle deine Schlüssel widerrufen und alle Apps getrennt. Einzelne Schlüssel und Apps widerrufst du unter **Einstellungen → KI-Assistenten**.
+
+## Terminvergabe
+
+„Lege für die Lindenstraße eine Terminvergabe zur Heizungswartung an. Plane für nächsten Freitag von 9 bis 12 Uhr alle 15 Minuten einen Termin für je eine Wohnung und gib mir den Buchungslink.“
+
+Dafür braucht der Assistent Schreibrechte. Im Chat der App bestätigst du das Anlegen der Terminvergabe und das Hinzufügen der Zeitfenster einzeln. Unter **Termine & Fristen → Terminvergabe** findest du anschließend die Termine und den [Aushang mit QR-Code](terminvergabe.md). Titel, Objektadresse, Kontakt und Hinweis sind für Gäste sichtbar.
+
+Mit Leserechten kann der Assistent nachsehen, welche Termine noch frei sind. Standardmäßig sieht er die Belegung ohne Namen. Er kann die Namen, Kontaktdaten und Hinweise der Gäste mit `includeBookings=true` und den öffentlichen Buchungslink mit `includeBookingUrl=true` getrennt abrufen. Nach dem letzten Zeitfenster oder bei gesperrtem Link erhält er keine Buchungsadresse mehr. Die persönlichen Links zum Verlegen oder Absagen bleiben bei den Gästen.
+
+### Werkzeuge für MCP und REST
+
+- **Übersicht abrufen** mit `list_appointments` oder `GET /api/v1/appointments`. Mit `propertyId` grenzt du die Liste auf ein Objekt ein.
+- **Belegung prüfen** mit `get_appointment` oder `GET /api/v1/appointments/{id}`. Mit `date` fragst du die Zeitfenster für einen einzelnen Tag ab.
+- **Terminvergabe anlegen** mit `create_appointment` oder `POST /api/v1/appointments`. Gib mindestens den Titel (`title`) an. Die Antwort enthält die `id` für die weiteren Aufrufe.
+- **Zeitfenster hinzufügen** mit `add_appointment_slots` oder `POST /api/v1/appointments/{id}/slots`. Gib den Tag (`date`), Beginn und Ende (`from` und `to` in Berliner Ortszeit), die Dauer je Termin (`minutes`) und die Plätze je Termin (`capacity`) an. Bereits vorhandene Startzeiten überspringt mietkartei.
+
+## REST-API
+
+Dieselben Daten gibt es auch als REST-API unter `https://app.mietkartei.de/api/v1`, mit demselben Schlüssel:
+
+```sh
+curl -H "Authorization: Bearer mk_…" https://app.mietkartei.de/api/v1/leases
+```
+
+`GET /api/v1` listet alle Endpunkte mit ihren Parametern. Beträge sind ganze Cent, Datumsangaben haben die Form `JJJJ-MM-TT`. Je Schlüssel sind die Anfragen pro Minute begrenzt. Wird die Grenze überschritten, antwortet der Server mit `429` und sagt, wann es weitergeht.
+
+### Betriebskostenabrechnung als PDF herunterladen
+
+Mit einem API-Schlüssel mit Leserechten kannst du das freigegebene Schreiben für jeden Mietvertrag einzeln herunterladen, etwa für dein Dokumentenarchiv.
+
+1. Wähle mit `GET /api/v1/statements` die gewünschte Abrechnung aus. Die Liste ist nach Objekt gruppiert. Verwende die `id` der freigegebenen Fassung (`status` ist `approved`).
+2. Rufe `GET /api/v1/statements/{id}` auf. In `data.leaseResults` findest du die `leaseId` jedes abgerechneten Mietvertrags.
+3. Lade das Schreiben mit `GET /api/v1/statements/{id}/leases/{leaseId}/pdf` herunter. Die Antwort enthält das PDF. Der Dateiname steht im Header `Content-Disposition`.
+
+Das Schreiben entspricht dem PDF in der App, einschließlich einer gewählten englischen Übersetzung. Bei einem Entwurf oder einem Vertrag, der nicht zu dieser Abrechnung gehört, antwortet der Server mit `404`. Den PDF-Abruf gibt es nur über REST.
+
+### Dokumente hochladen
+
+Rechnungen, Bescheide und Belege kann ein Programm direkt in mietkartei ablegen, etwa ein Skript, das sie aus [Paperless-ngx](https://docs.paperless-ngx.com/) übernimmt. Dafür braucht der Schlüssel Schreibrechte. Die Datei geht als `multipart/form-data` im Feld `file` an `POST /api/v1/documents`, höchstens 10 MB:
+
+```sh
+curl -H "Authorization: Bearer mk_…" \
+  -F "file=@Rechnung.pdf" \
+  -F "name=Rechnung Heizungswartung" \
+  -F "requestId=7d4f7c55-2a51-4d7c-9a0e-3c1f5b2b8e10" \
+  https://app.mietkartei.de/api/v1/documents
+```
+
+Alle weiteren Felder sind freiwillig:
+
+- `name`: der Name in mietkartei, sonst der Dateiname. Die Dateiendung bleibt erhalten.
+- `propertyId`, `unitId`, `leaseId`, `tenantId`, `costItemId`, `expenseId`: wozu das Dokument gehört, also Objekt, Einheit, Mietvertrag, Mieter, Beleg der Betriebskosten oder Ausgabe. Die Ids liefern die übrigen Endpunkte, etwa `GET /api/v1/expenses`.
+- `requestId`: eine selbst gewählte UUID. Kommt dieselbe noch einmal, legt mietkartei die Datei nicht doppelt ab und antwortet mit dem Dokument vom ersten Mal. Für Paperless-ngx eignet sich eine UUID, die aus der Dokumentnummer abgeleitet ist (siehe Beispiel unten), dann bleibt auch ein zweiter Lauf des Skripts folgenlos. Eine `requestId` gilt für die ganze Installation: Zwei Konten können nicht dieselbe verwenden.
+
+Ohne Zuordnung landet das Dokument im **Posteingang**: Unter **Dokumente** zeigt mietkartei an, wie viele Dokumente noch nicht zugeordnet sind. Ein Klick auf den Namen öffnet das Dokument, dort wählst du Objekt, Vertrag, Beleg oder Ausgabe. Über die API geht das mit `POST /api/v1/documents/{id}/links` und einem JSON-Körper wie `{"expenseId": "…", "propertyId": "…"}`. Dieser Aufruf ersetzt alle Zuordnungen, nicht genannte werden entfernt.
+
+`GET /api/v1/documents` listet die Dokumente, mit `?unassigned=true` nur die aus dem Posteingang. `GET /api/v1/documents/{id}/file` lädt eine Datei herunter.
+
+Die Antwort auf einen erfolgreichen Upload hat den Status `200` und enthält das angelegte Dokument. Eine zu große Datei beantwortet mietkartei mit `413`, eine unbekannte Zuordnung mit `404` und einen vollen Speicher (auf app.mietkartei.de 1 GB oder 2.000 Dokumente je Konto, selbst gehostet ohne Grenze) mit `403`.
+
+Auf deiner eigenen Instanz kannst du PDFs auch [direkt unter Einstellungen → Paperless-ngx holen](../selbst-hosten.md#paperless-ngx). Verwende für dieselben Dokumente nur einen Importweg, damit du keine doppelten Dateien anlegst.
+
+Ein Beispiel für Paperless-ngx: Das Skript holt alle Dokumente mit den Tags „Mietkartei“ und „Posteingang“, lädt sie hoch und entfernt danach nur das Tag „Posteingang“. Das tut es nur, wenn Paperless wirklich ein PDF geliefert und mietkartei den Upload mit `200` oder `201` bestätigt hat; sonst bleibt das Tag und der nächste Lauf versucht es noch einmal. Kann es die Liste aus Paperless nicht laden, bricht es ab. Es braucht `curl`, `jq` und `uuidgen` aus util-linux (unter Linux meist vorhanden, unter macOS nicht). Bricht die Verbindung zu Paperless oder mietkartei ab, beendet sich das Skript; ein späterer Lauf macht dort weiter, ohne etwas doppelt anzulegen. Die Tag-Ids stehen in Paperless-ngx in der Adresse des jeweiligen Tags. `IMPORT_ID` erzeugst du einmal mit `uuidgen` und behältst sie: Aus ihr und der Paperless-Nummer entsteht die `requestId`, so legt auch ein zweiter Lauf nichts doppelt an. Beliefert ein Paperless mehrere mietkartei-Konten, bekommt jedes Konto seine eigene `IMPORT_ID`.
+
+```sh
+#!/bin/sh
+set -eu
+PAPERLESS=https://paperless.example.org
+PAPERLESS_TOKEN=…     # Paperless-ngx: Profil → API-Token
+MIETKARTEI=https://app.mietkartei.de
+MIETKARTEI_KEY=mk_…   # mietkartei: Einstellungen → KI-Assistenten, mit Schreibrechten
+TAG_MIETKARTEI=11     # Id des Tags „Mietkartei“
+TAG_POSTEINGANG=12    # Id des Tags „Posteingang“, wird nach dem Upload entfernt
+IMPORT_ID=…           # einmal mit uuidgen erzeugen und behalten
+
+FILE=$(mktemp)
+LIST=$(mktemp)
+trap 'rm -f "$FILE" "$LIST"' EXIT
+
+# Erst alle passenden Dokumente sammeln, Seite für Seite. Scheitert eine Seite, bricht das Skript ab.
+url="$PAPERLESS/api/documents/?tags__id__all=$TAG_MIETKARTEI,$TAG_POSTEINGANG&page_size=100"
+while [ -n "$url" ]; do
+  page=$(curl -sf -H "Authorization: Token $PAPERLESS_TOKEN" "$url")
+  printf '%s\n' "$page" | jq -r '.results[] | [.id, .title] | @tsv' >> "$LIST"
+  url=$(printf '%s\n' "$page" | jq -r '.next // empty')
+done
+
+while IFS="$(printf '\t')" read -r id title; do
+  code=$(curl -s -o "$FILE" -w '%{http_code}' -H "Authorization: Token $PAPERLESS_TOKEN" \
+    "$PAPERLESS/api/documents/$id/download/")
+  if [ "$code" != 200 ] || [ "$(head -c 5 "$FILE")" != "%PDF-" ]; then
+    echo "Paperless-Dokument $id: kein PDF erhalten (Status $code), übersprungen." >&2
+    continue
+  fi
+  request_id=$(uuidgen --sha1 --namespace "$IMPORT_ID" --name "$id")
+  [ -n "$request_id" ]
+  status=$(curl -s -o /dev/null -w '%{http_code}' \
+    -H "Authorization: Bearer $MIETKARTEI_KEY" \
+    -F "file=@$FILE;filename=beleg.pdf;type=application/pdf" \
+    --form-string "name=$title" \
+    --form-string "requestId=$request_id" \
+    "$MIETKARTEI/api/v1/documents")
+  if [ "$status" != 200 ] && [ "$status" != 201 ]; then
+    echo "Paperless-Dokument $id: mietkartei antwortet mit $status, das Tag bleibt." >&2
+    continue
+  fi
+  curl -sf -H "Authorization: Token $PAPERLESS_TOKEN" -H "Content-Type: application/json" \
+    -d "{\"documents\": [$id], \"method\": \"remove_tag\", \"parameters\": {\"tag\": $TAG_POSTEINGANG}}" \
+    "$PAPERLESS/api/documents/bulk_edit/" > /dev/null
+done < "$LIST"
+```
+
+Bei einer selbst gehosteten Installation setzt du `MIETKARTEI` auf deine Adresse.

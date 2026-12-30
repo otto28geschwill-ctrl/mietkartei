@@ -1,0 +1,132 @@
+// Configuration for the cloudflare target (DEPLOY_TARGET=cloudflare). Production deploys releases
+// to app.mietkartei.de; locally it runs the built app in workerd with a local D1 and R2.
+// adapter-cloudflare sets the Worker and the assets directory, and writes this configuration,
+// resolved for one environment (CLOUDFLARE_ENV), to .svelte-kit/cloudflare/worker/wrangler.json;
+// deploys and wrangler dev name that file with --config. See vite.config.ts.
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "mietkartei-app",
+	"compatibility_date": "2026-10-01",
+	"compatibility_flags": ["nodejs_als"],
+	"routes": [{ "pattern": "app.mietkartei.de", "custom_domain": true }],
+	// The scheduled jobs, the weekly Fristenübersicht and the Hinweise at the hour each user chose,
+	// every hour; see worker.js.
+	"triggers": { "crons": ["0 * * * *"] },
+	// Registration is closed: only the addresses of the secret REGISTRATION_EMAILS may register.
+	// See src/lib/server/registration.ts and .github/DEPLOYMENT.md.
+	// Mails (password reset, invitations) go out through Resend; the API key is the secret
+	// MAIL_API_KEY, see .github/DEPLOYMENT.md.
+	// The Verbraucherpreisindex comes from Destatis with the API token of the secret
+	// GENESIS_API_TOKEN, see src/lib/server/consumer-price-index.ts and .github/DEPLOYMENT.md.
+	// The subscription is on once the secrets STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are set
+	// as well; STRIPE_PRICE_ID and STRIPE_YEARLY_PRICE_ID are the monthly (5 €) and yearly (45 €)
+	// prices in Stripe test mode. See .github/DEPLOYMENT.md.
+	// HOSTED marks app.mietkartei.de and its demo, unlike a self-hosted copy on Cloudflare, which
+	// deploys ../wrangler.jsonc; see docs/selbst-hosten.md.
+	"vars": {
+		"HOSTED": "true",
+		"MAIL_TRANSPORT": "resend",
+		"MAIL_FROM": "noreply@mietkartei.de",
+		"STRIPE_PRICE_ID": "price_1UTPZ8HkVR9ErMZWMjxrzJPD",
+		"STRIPE_YEARLY_PRICE_ID": "price_1UUXTHHkVR9ErMZW5jBwYL8y",
+		// The help assistant answers with Gemini; the key is the secret ASSISTANT_API_KEY. Without
+		// it the app shows no assistant. See .github/DEPLOYMENT.md.
+		"ASSISTANT_PROVIDER": "gemini"
+	},
+	"assets": { "binding": "ASSETS" },
+	// A request may use at most 10 s of CPU instead of the default 30 s. The slowest real path, a
+	// bank import of a 2 MB file (~27,000 rows), takes about 1 s each for preview and commit.
+	"limits": { "cpu_ms": 10000 },
+	// Posts of the sign-in, registration, reset and invitation forms per client address, and calls
+	// of the API; see src/lib/server/rate-limit. Bindings with the same namespace_id share their
+	// counters across all Workers of the Cloudflare account, so every binding, the demo's too, has
+	// a namespace of its own.
+	"ratelimits": [
+		{ "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+		// Calls of the API and the MCP server per key, and calls with a wrong key per address.
+		{ "name": "API_LIMITER", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+		// Posts to the central feedback endpoint per client address; see src/routes/api/feedback.
+		// The demo has no such endpoint, so it has no binding of its own.
+		{ "name": "FEEDBACK_LIMITER", "namespace_id": "1005", "simple": { "limit": 1, "period": 60 } }
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "mietkartei",
+			// The hosted database, created with jurisdiction "eu". See .github/DEPLOYMENT.md.
+			"database_id": "08298e4f-d84f-403b-acd0-5ca38c86c052",
+			"migrations_dir": "drizzle"
+		}
+	],
+	"r2_buckets": [
+		{
+			// Uploaded documents. The hosted bucket must exist before the first deployment with it,
+			// see .github/DEPLOYMENT.md; locally wrangler keeps it on disk.
+			"binding": "DOCUMENTS",
+			"bucket_name": "mietkartei-documents",
+			"jurisdiction": "eu"
+		},
+		{
+			// The street map of Germany for the map previews of the properties, uploaded by the
+			// Map workflow (.github/workflows/map.yml). The deploy job creates the bucket when it
+			// is missing; until the first upload the previews show the outline of Germany.
+			"binding": "MAP",
+			"bucket_name": "mietkartei-map",
+			"jurisdiction": "eu"
+		},
+		{
+			// A nightly copy of DOCUMENTS (src/lib/server/document-safety.ts), so a document lost in
+			// the documents bucket can be brought back. The deploy job creates the bucket with a rule
+			// that deletes a copy after 12 weeks; copies of documents that still exist are renewed
+			// before. Not on the demo.
+			"binding": "DOCUMENT_BACKUP",
+			"bucket_name": "mietkartei-document-backups",
+			"jurisdiction": "eu"
+		}
+	],
+	// The public demo at demo.mietkartei.de, built with CLOUDFLARE_ENV=demo on pushes to main.
+	// Every visitor gets a throwaway account (DEMO, see src/lib/server/demo-accounts.ts); mails
+	// stay in the outbox table and are never sent. The deploy job creates the bucket when it is
+	// missing.
+	"env": {
+		"demo": {
+			"name": "mietkartei-demo",
+			"routes": [{ "pattern": "demo.mietkartei.de", "custom_domain": true }],
+			// The demo sends no mails, so it has no scheduled jobs.
+			"triggers": { "crons": [] },
+			"vars": {
+				"HOSTED": "true",
+				"DEMO": "true",
+				"MAIL_TRANSPORT": "outbox",
+				"MAIL_FROM": "noreply@mietkartei.de",
+				// No subscription in the demo.
+				"STRIPE_PRICE_ID": "",
+				// The bot check on "Demo starten"; the secret TURNSTILE_SECRET_KEY of the demo Worker
+				// belongs to it. See .github/DEPLOYMENT.md.
+				"TURNSTILE_SITE_KEY": "0x4AAAAAAFqyQueuE_NcsZE5"
+			},
+			// The API and the MCP server answer on the demo as well, so it needs both limiters.
+			"ratelimits": [
+				{ "name": "AUTH_LIMITER", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } },
+				{ "name": "API_LIMITER", "namespace_id": "1004", "simple": { "limit": 120, "period": 60 } }
+			],
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "mietkartei-demo",
+					"database_id": "454147c0-ec65-4c1f-97d3-be5ce42d3691",
+					"migrations_dir": "drizzle"
+				}
+			],
+			"r2_buckets": [
+				{
+					"binding": "DOCUMENTS",
+					"bucket_name": "mietkartei-demo-documents",
+					"jurisdiction": "eu"
+				},
+				// The demo reads the same street map as the app.
+				{ "binding": "MAP", "bucket_name": "mietkartei-map", "jurisdiction": "eu" }
+			]
+		}
+	}
+}

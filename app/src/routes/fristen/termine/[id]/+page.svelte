@@ -1,0 +1,505 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
+	import Alert from '#lib/components/Alert.svelte';
+	import Badge from '#lib/components/Badge.svelte';
+	import ConfirmButton from '#lib/components/ConfirmButton.svelte';
+	import CreateButton from '#lib/components/CreateButton.svelte';
+	import Field from '#lib/components/Field.svelte';
+	import FormDialog from '#lib/components/FormDialog.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import PreviewLink from '#lib/components/PreviewLink.svelte';
+	import { formatDate } from '#lib/dates.ts';
+	import { dayLabel } from '#lib/domain/appointments.ts';
+	import SlotRow from './SlotRow.svelte';
+	import SlotPlanner from './SlotPlanner.svelte';
+	import { qrPath } from '#lib/domain/qr.ts';
+	import { pluralize } from '#lib/format.ts';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+
+	const appointment = $derived(data.appointment);
+	const base = $derived(`/fristen/termine/${appointment.id}`);
+	const open = $derived(!appointment.closedAt);
+	const viewer = $derived(data.role === 'viewer');
+
+	const editRefused = $derived(
+		form && 'edit' in form
+			? (form as {
+					errors: Partial<Record<string, string>>;
+					values: Record<string, string>;
+				})
+			: undefined
+	);
+	const slotsRefused = $derived(
+		form && 'slotsRefused' in form
+			? (form as {
+					errors: Partial<Record<string, string>>;
+					values: Record<string, string>;
+				})
+			: undefined
+	);
+	const addingSlots = $derived(
+		open && !viewer && page.url.searchParams.has('termine') && !(form && 'slotsAdded' in form)
+	);
+	let slotsFeedback = $state<{
+		slotsAdded: number;
+		slotsDay: string;
+		addedDays?: number;
+		linkRotated?: boolean;
+	}>();
+	$effect(() => {
+		if (addingSlots) slotsFeedback = undefined;
+	});
+	const slotsShown = $derived(
+		addingSlots
+			? undefined
+			: (slotsFeedback ??
+					(form && typeof form.slotsAdded === 'number'
+						? {
+								slotsAdded: form.slotsAdded,
+								slotsDay: form.slotsDay,
+								addedDays: form.addedDays,
+								linkRotated: 'linkRotated' in form && form.linkRotated === true
+							}
+						: undefined))
+	);
+	const linkRotated = $derived(
+		Boolean(
+			data.bookingUrl &&
+			((form && 'linkRotated' in form && form.linkRotated === true) || slotsShown?.linkRotated)
+		)
+	);
+	const slotDays = $derived.by(() => {
+		const groups: { day: string; slots: PageProps['data']['slots'] }[] = [];
+		for (const slot of data.slots) {
+			const group = groups.at(-1);
+			if (group?.day === slot.day) group.slots.push(slot);
+			else groups.push({ day: slot.day, slots: [slot] });
+		}
+		return groups.map(({ day, slots }) => ({
+			day,
+			slots,
+			bookings: slots.reduce((sum, slot) => sum + slot.booked.length, 0),
+			// A slot may hold several people. Past slots still count towards bookings, never availability.
+			free: slots.reduce((sum, slot) => sum + (slot.past ? 0 : slot.free), 0),
+			upcoming: slots.some((slot) => !slot.past)
+		}));
+	});
+	const qr = $derived(data.bookingUrl ? qrPath(data.bookingUrl) : undefined);
+
+	let copied = $state(false);
+	$effect(() => {
+		void data.bookingUrl;
+		copied = false;
+	});
+	async function copyLink(url: string) {
+		try {
+			await navigator.clipboard.writeText(url);
+			copied = true;
+		} catch {
+			copied = false;
+		}
+	}
+</script>
+
+<PageHeader title={appointment.title} back={{ href: '/fristen/termine', label: 'Terminvergabe' }}>
+	{#snippet actions()}
+		{#if open && !viewer}
+			<a class="button secondary" href="?bearbeiten=1" data-sveltekit-reset="false">Bearbeiten</a>
+		{/if}
+	{/snippet}
+</PageHeader>
+
+{#if form && 'closed' in form}
+	<Alert tone="success">
+		<p>Die Terminvergabe ist abgeschlossen. Der Buchungslink gilt nicht mehr.</p>
+	</Alert>
+{/if}
+{#if !data.landlordComplete && open}
+	<Alert tone="warning">
+		<p>
+			Auf dem Aushang und im Datenschutzhinweis stehen dein Name und deine Anschrift. Trage sie
+			unter <a href="/einstellungen/profil">Profil</a> ein.
+		</p>
+	</Alert>
+{/if}
+
+<div class="card">
+	<dl class="details">
+		{#if appointment.property}
+			<dt>Objekt</dt>
+			<dd>
+				<a href="/objekte/{appointment.property.id}">{appointment.property.name}</a>
+				<span class="muted small">
+					· {appointment.property.street}, {appointment.property.postalCode}
+					{appointment.property.city}
+				</span>
+			</dd>
+		{/if}
+		{#if appointment.contact}
+			<dt>Kontakt</dt>
+			<dd>{appointment.contact}</dd>
+		{/if}
+		{#if appointment.note}
+			<dt>Hinweis</dt>
+			<dd class="notes">{appointment.note}</dd>
+		{/if}
+		<dt>Status</dt>
+		<dd>
+			{#if !open}
+				<Badge>Abgeschlossen am {formatDate(appointment.closedAt!)}</Badge>
+			{:else if data.linkExpired}
+				<Badge>Alle Zeitfenster beendet</Badge>
+			{:else}
+				<Badge tone="info">Läuft</Badge>
+			{/if}
+		</dd>
+	</dl>
+</div>
+
+<div class="heading-row">
+	<h2>Zeitfenster</h2>
+	{#if open && !viewer}
+		<CreateButton href="?termine" label="Termine anlegen" data-sveltekit-reset={false} />
+	{/if}
+</div>
+{#if slotsShown}
+	<p role="status">
+		{#if slotsShown.slotsAdded === 0}
+			Diese Zeitfenster sind bereits belegt.
+		{:else}
+			{slotsShown.slotsAdded === 1
+				? 'Ein Termin'
+				: pluralize(slotsShown.slotsAdded, 'Termin', 'Termine')}
+			{slotsShown.slotsDay
+				? 'am ' + slotsShown.slotsDay
+				: slotsShown.addedDays === 1
+					? 'an einem Tag'
+					: 'an ' + slotsShown.addedDays + ' Tagen'} angelegt.
+		{/if}
+	</p>
+{/if}
+{#if form && 'bookingCancelled' in form}
+	<p role="status">Die Buchung wurde storniert; der Platz ist wieder frei.</p>
+{/if}
+{#if form && 'slotMessage' in form}
+	<Alert tone="warning"><p>{form.slotMessage}</p></Alert>
+{/if}
+{#if data.slots.length === 0}
+	<p class="muted">
+		Lege Zeitfenster an, aus denen die Bewohner oder Gäste selbst wählen können – zum Beispiel einen
+		Vormittag in 15-Minuten-Schritten.
+	</p>
+{:else}
+	<div class="card slot-days">
+		{#each slotDays as group (group.day)}
+			<details
+				class="slot-day"
+				id="tag-{group.day}"
+				{...data.slots.length <= 5 || page.url.searchParams.get('tag') === group.day
+					? { open: true }
+					: {}}
+			>
+				<summary>
+					<Icon name="chevron-right" size={16} />
+					<strong>{dayLabel(group.day)}</strong>
+					<span class="muted">{pluralize(group.slots.length, 'Termin', 'Termine')}</span>
+					<span class="occupancy">
+						{pluralize(group.bookings, 'Buchung', 'Buchungen')}
+						{#if open && group.upcoming}
+							· {group.free ? pluralize(group.free, 'Platz', 'Plätze') + ' frei' : 'ausgebucht'}
+						{/if}
+					</span>
+				</summary>
+				<ul class="slot-list">
+					{#each group.slots as slot (slot.id)}
+						<li><SlotRow {slot} {open} {viewer} /></li>
+					{/each}
+				</ul>
+			</details>
+		{/each}
+	</div>
+{/if}
+
+{#if open}
+	<h2>Link &amp; Aushang</h2>
+	<div class="card">
+		{#if data.linkExpired}
+			<p>
+				Der Buchungslink ist mit dem letzten Zeitfenster abgelaufen. Alle Buchungen bleiben
+				erhalten. Wenn du neue Zeitfenster anlegst, bleiben frühere Links und QR-Codes ungültig.
+			</p>
+		{:else}
+			<p>
+				Hänge den Aushang mit QR-Code im Treppenhaus aus oder teile den Link. Gäste buchen ohne
+				Konto. Der Link läuft automatisch am Ende des letzten Zeitfensters ab. Im PDF-Dialog kannst
+				du den Text vor dem Drucken direkt anpassen.
+			</p>
+		{/if}
+		{#if linkRotated}
+			<Alert tone="success">
+				<p>
+					Ein neuer Buchungslink ist aktiv; der alte Link und frühere QR-Codes gelten nicht mehr.
+				</p>
+			</Alert>
+		{:else if form && 'linkRevoked' in form && !data.linkExpired}
+			<p class="muted">Der Buchungslink ist gesperrt. Bestehende Buchungen bleiben erhalten.</p>
+		{:else if form && 'noticeReset' in form}
+			<p role="status">Der Aushang-Text wurde auf den Standardtext zurückgesetzt.</p>
+		{/if}
+		{#if data.bookingUrl}
+			{#if !data.hosted && !data.demo && data.localBookingLink}
+				<Alert tone="warning" role="note">
+					<p>
+						Der Link ist möglicherweise nur in deinem Netzwerk erreichbar. Teste den QR-Code vor dem
+						Drucken über mobile Daten.
+					</p>
+				</Alert>
+			{/if}
+			<div class="share">
+				{#if qr}
+					<svg viewBox="0 0 {qr.size} {qr.size}" role="img" aria-label="QR-Code des Buchungslinks">
+						<path d={qr.path} />
+					</svg>
+				{/if}
+				<div>
+					<p>
+						<input
+							class="link"
+							readonly
+							value={data.bookingUrl}
+							aria-label="Link zur Terminbuchung"
+						/>
+					</p>
+					{#if data.bookingUrl.includes('/t/')}
+						<p class="muted">
+							Der Code funktioniert auch ohne Bindestriche und mit Großbuchstaben.
+						</p>
+					{/if}
+					<div class="toolbar">
+						<PreviewLink
+							href="{base}/aushang"
+							text={viewer ? undefined : `${base}/aushang/text`}
+							title="Aushang {appointment.title}"
+							class="button">Aushang als PDF</PreviewLink
+						>
+						<button type="button" class="secondary" onclick={() => copyLink(data.bookingUrl!)}
+							>{copied ? 'Kopiert' : 'Link kopieren'}</button
+						>
+					</div>
+				</div>
+			</div>
+		{:else if !data.linkExpired}
+			<p class="muted">Der Buchungslink ist gesperrt.</p>
+		{/if}
+		{#if !viewer && !data.linkExpired}
+			<div class="toolbar link-actions">
+				{#if data.bookingUrl}
+					<ConfirmButton
+						action="?/rotateLink"
+						label="Neuen Link erstellen"
+						tone="secondary"
+						message="Neuen Buchungslink erstellen? Der bisherige Link und bereits gedruckte QR-Codes gelten danach nicht mehr."
+					/>
+					<form method="POST" action="?/revokeLink" use:enhance>
+						<button type="submit" class="secondary">Link sperren</button>
+					</form>
+				{:else}
+					<form method="POST" action="?/rotateLink" use:enhance>
+						<button type="submit" class="secondary">Link wieder aktivieren</button>
+					</form>
+				{/if}
+				{#if appointment.hasCustomNotice}
+					<ConfirmButton
+						action="?/resetNotice"
+						label="Aushang-Text zurücksetzen"
+						tone="secondary"
+						message="Den angepassten Aushang-Text verwerfen und wieder den Standardtext verwenden?"
+					/>
+				{/if}
+			</div>
+		{/if}
+	</div>
+{/if}
+
+{#if !viewer}
+	<h2>{open ? 'Terminvergabe beenden' : 'Terminvergabe löschen'}</h2>
+	{#if open}
+		<p class="muted">
+			Abschließen sperrt den Buchungslink und verschiebt die Terminvergabe nach unten in die
+			abgeschlossenen Einträge. Die gebuchten Termine bleiben dokumentiert.
+		</p>
+		<div class="toolbar">
+			<ConfirmButton
+				action="?/close"
+				label="Terminvergabe abschließen"
+				tone="secondary"
+				message="Terminvergabe abschließen? Der Buchungslink gilt danach nicht mehr."
+			/>
+		</div>
+	{/if}
+	<p class="muted">
+		Löschen entfernt die Terminvergabe mit allen Zeitfenstern und Buchungen sofort.
+	</p>
+	<ConfirmButton
+		action="?/delete"
+		label="Terminvergabe löschen"
+		message="Terminvergabe mit allen Zeitfenstern und Buchungen endgültig löschen?"
+	/>
+{/if}
+
+{#if addingSlots}
+	<SlotPlanner
+		close={base}
+		slots={data.slots}
+		refused={slotsRefused}
+		onsaved={(saved) => {
+			if (typeof saved?.slotsAdded === 'number' && typeof saved?.slotsDay === 'string') {
+				slotsFeedback = {
+					slotsAdded: saved.slotsAdded,
+					slotsDay: saved.slotsDay,
+					addedDays: typeof saved.addedDays === 'number' ? saved.addedDays : undefined,
+					linkRotated: saved.linkRotated === true
+				};
+			}
+		}}
+	/>
+{/if}
+
+{#if data.editing && !viewer}
+	<FormDialog title="Terminvergabe bearbeiten" action="?/update" close={base}>
+		<Field label="Titel" error={editRefused?.errors?.title}>
+			<input
+				name="title"
+				maxlength="120"
+				placeholder="z. B. Rauchwarnmelderprüfung"
+				defaultValue={editRefused?.values?.title ?? data.editing.title}
+				aria-invalid={editRefused?.errors?.title ? 'true' : undefined}
+				required
+			/>
+		</Field>
+		{#if data.properties.length > 0}
+			<Field label="Objekt (optional)" error={editRefused?.errors?.propertyId}>
+				<select
+					name="propertyId"
+					value={editRefused?.values?.propertyId ?? data.editing.propertyId}
+					aria-invalid={editRefused?.errors?.propertyId ? 'true' : undefined}
+				>
+					<option value="">Kein Objekt</option>
+					{#each data.properties as property (property.id)}
+						<option value={property.id}>{property.name}</option>
+					{/each}
+				</select>
+			</Field>
+		{/if}
+		<Field
+			label="Kontakt für Rückfragen (optional)"
+			error={editRefused?.errors?.contact}
+			hint="Erscheint auf dem Aushang und der Buchungsseite, z. B. deine E-Mail oder Telefonnummer."
+		>
+			<input
+				name="contact"
+				maxlength="150"
+				placeholder="z. B. mail@beispiel.de oder 0170 …"
+				defaultValue={editRefused?.values?.contact ?? data.editing.contact}
+				aria-invalid={editRefused?.errors?.contact ? 'true' : undefined}
+			/>
+		</Field>
+		<div class="form-wide">
+			<Field label="Hinweis (optional)" error={editRefused?.errors?.note}>
+				<textarea
+					name="note"
+					rows="3"
+					maxlength="2000"
+					placeholder="z. B. Bitte Zugang zu allen Schlafräumen und dem Flur ermöglichen."
+					aria-invalid={editRefused?.errors?.note ? 'true' : undefined}
+					>{editRefused?.values?.note ?? data.editing.note}</textarea
+				>
+			</Field>
+		</div>
+	</FormDialog>
+{/if}
+
+<style>
+	.notes {
+		white-space: pre-line;
+	}
+	.slot-days {
+		container-type: inline-size;
+		padding: 0;
+		font-size: var(--text-sm);
+		font-variant-numeric: tabular-nums;
+	}
+	.slot-day + .slot-day,
+	.slot-list > li {
+		border-top: 1px solid var(--color-border);
+	}
+	.slot-day > summary {
+		display: grid;
+		grid-template-columns: auto 8.5rem 1fr auto;
+		align-items: center;
+		gap: 0.15rem 0.75rem;
+		padding: 0.75rem 1rem;
+		cursor: pointer;
+		list-style: none;
+	}
+	.slot-day[open] > summary {
+		background: var(--color-subtle);
+	}
+	.slot-day:first-child > summary {
+		border-radius: var(--radius) var(--radius) 0 0;
+	}
+	.slot-day > summary::-webkit-details-marker {
+		display: none;
+	}
+	.slot-day > summary:hover strong {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.slot-day[open] > summary :global(svg) {
+		transform: rotate(90deg);
+	}
+	.slot-list {
+		list-style: none;
+		margin: 0;
+		padding: 0 1rem;
+	}
+	@container (width < 32rem) {
+		.slot-day > summary {
+			grid-template-columns: auto 1fr auto;
+			column-gap: 0.5rem;
+		}
+		.occupancy {
+			grid-column: 2 / -1;
+		}
+	}
+	.share {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		align-items: center;
+	}
+	.share svg {
+		flex: none;
+		width: min(8rem, 100%);
+		aspect-ratio: 1;
+		padding: 0.5rem;
+		background: #fff;
+		fill: #000;
+		shape-rendering: crispEdges;
+	}
+	.share > div {
+		flex: 1 1 16rem;
+		min-width: 0;
+	}
+	.link {
+		width: 100%;
+		font-family: var(--font-mono, monospace);
+	}
+	.link-actions {
+		margin-top: 0.75rem;
+	}
+</style>

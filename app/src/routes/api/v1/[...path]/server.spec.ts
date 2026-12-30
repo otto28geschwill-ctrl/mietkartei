@@ -1,0 +1,483 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApiKey } from '#lib/server/api-keys.ts';
+import type { Database } from '#lib/server/db/index.ts';
+import { storeDocument } from '#lib/server/documents.ts';
+import { createExpense } from '#lib/server/expenses.ts';
+import { createReferenceData, referenceCase } from '#lib/server/reference-demo.ts';
+import { approveStatement, getStatement } from '#lib/server/statements.ts';
+import {
+	contextA,
+	contextB,
+	memoryStorage,
+	seedLease,
+	seedUnit,
+	testDatabase
+} from '#lib/server/testing.ts';
+import { pdfText } from '../../../../../e2e/pdf-text';
+import { GET, POST } from './+server';
+
+const env = vi.hoisted(() => ({
+	ACCOUNT_LIMITS: true,
+	HOSTED: false,
+	BILLING_REQUIRED: false,
+	STRIPE_SECRET_KEY: '',
+	STRIPE_PRICE_ID: '',
+	STRIPE_YEARLY_PRICE_ID: '',
+	FREE_ACCOUNT_EMAILS: '',
+	GENESIS_API_TOKEN: ''
+}));
+vi.mock('$app/env/private', () => env);
+
+const storage = vi.hoisted(() => ({ current: undefined as unknown }));
+vi.mock('#lib/server/storage/index.ts', async (original) => ({
+	...(await original<typeof import('#lib/server/storage/index.ts')>()),
+	getStorage: async () => storage.current
+}));
+
+let db: Database;
+let key: string;
+
+beforeEach(async () => {
+	storage.current = memoryStorage();
+	db = await testDatabase();
+	const created = await createApiKey(db, contextA, {
+		name: 'Test',
+		scope: 'read',
+		lifetimeDays: 30
+	});
+	if (!created.ok) throw new Error(created.reason);
+	key = created.key;
+});
+
+/** Calls the API at the path below /api/v1, with the key unless told otherwise. */
+async function call(
+	path: string,
+	options: {
+		method?: 'GET' | 'POST';
+		key?: string | null;
+		body?: string | FormData | Blob;
+		address?: string;
+	} = {}
+) {
+	const url = new URL(`/api/v1${path}`, 'http://localhost');
+	const headers = new Headers();
+	const token = options.key === undefined ? key : options.key;
+	if (token) headers.set('authorization', `Bearer ${token}`);
+	const method = options.method ?? 'GET';
+	const request = new Request(url, { method, headers, body: options.body });
+	const event = {
+		request,
+		url,
+		// Decoded, as SvelteKit hands it to the route.
+		params: { path: decodeURIComponent(url.pathname.slice('/api/v1/'.length)) },
+		locals: { db, user: undefined },
+		getClientAddress: () => options.address ?? '10.0.0.1'
+	} as never;
+	const response = await (method === 'GET' ? GET : POST)(event);
+	const json = response.headers.get('content-type')?.startsWith('application/json');
+	return {
+		status: response.status,
+		headers: response.headers,
+		body: json ? await response.json() : await response.arrayBuffer()
+	};
+}
+
+async function writeKey() {
+	const created = await createApiKey(db, contextA, {
+		name: 'Paperless',
+		scope: 'write',
+		lifetimeDays: 30
+	});
+	if (!created.ok) throw new Error(created.reason);
+	return created.key;
+}
+
+/** A multipart body with a PDF in `file` and the given text fields. */
+function upload(fields: Record<string, string> = {}, file?: File) {
+	const form = new FormData();
+	form.set(
+		'file',
+		file ?? new File(['%PDF-1.4 Rechnung'], 'Rechnung.pdf', { type: 'application/pdf' })
+	);
+	for (const [name, value] of Object.entries(fields)) form.set(name, value);
+	return form;
+}
+
+describe('/api/v1', () => {
+	it('refuses calls without a valid key', async () => {
+		const missing = await call('/leases', { key: null });
+		expect(missing.status).toBe(401);
+		expect(missing.headers.get('www-authenticate')).toBe('Bearer realm="mietkartei"');
+		expect(missing.body.error.code).toBe('unauthorized');
+		expect((await call('/leases', { key: 'mk_wrong' })).status).toBe(401);
+	});
+
+	it('limits calls with a wrong key per address', async () => {
+		let last;
+		for (let i = 0; i < 121; i++)
+			last = await call('/leases', { key: 'mk_x', address: '10.9.9.9' });
+		expect(last?.status).toBe(429);
+		expect(last?.headers.get('retry-after')).toBe('60');
+	});
+
+	it('lists the operations', async () => {
+		const { status, body } = await call('');
+		expect(status).toBe(200);
+		expect(body.operations).toContainEqual(
+			expect.objectContaining({
+				method: 'GET',
+				path: '/api/v1/leases/{id}/ledger',
+				tool: 'get_rent_ledger'
+			})
+		);
+	});
+
+	it('answers an operation with the data of the key’s account', async () => {
+		const { unitId, propertyId } = await seedUnit(db, 'a');
+		const leaseId = await seedLease(db, 'a', unitId);
+		const list = await call('/leases?status=active');
+		expect(list.status).toBe(200);
+		expect(list.body.data).toMatchObject([{ id: leaseId, propertyId }]);
+		const ledger = await call(`/leases/${leaseId}/ledger?from=2025-01-01&to=2025-01-31`);
+		expect(ledger.status).toBe(200);
+		expect(ledger.body.data.lines).toHaveLength(1);
+	});
+
+	it('answers 404 for rows of another account and unknown paths', async () => {
+		const other = await seedUnit(db, 'b');
+		expect((await call(`/properties/${other.propertyId}`)).body).toEqual({
+			error: { code: 'not_found', message: 'Property not found.' }
+		});
+		expect((await call('/nothing')).status).toBe(404);
+		// An id that is no valid percent-encoding once decoded is just an unknown row.
+		expect((await call('/leases/%25')).status).toBe(404);
+		expect((await call('/leases/%25ff/ledger')).status).toBe(404);
+	});
+
+	it('writes with a write key from a JSON body and refuses read keys', async () => {
+		const created = await createApiKey(db, contextA, {
+			name: 'Schreiben',
+			scope: 'write',
+			lifetimeDays: 30
+		});
+		if (!created.ok) throw new Error(created.reason);
+		const body = JSON.stringify({ title: 'Rauchmelder prüfen', dueDate: '2026-12-01' });
+		expect((await call('/tasks', { method: 'POST', body })).body.error.code).toBe('forbidden');
+		const task = await call('/tasks', { method: 'POST', body, key: created.key });
+		expect(task.status).toBe(200);
+		expect(task.body.data).toMatchObject({ title: 'Rauchmelder prüfen', done: false });
+		const done = await call(`/tasks/${task.body.data.id}/done`, {
+			method: 'POST',
+			key: created.key
+		});
+		expect(done.body.data).toMatchObject({ done: true });
+		expect((await call('/tasks', { method: 'POST', body: '[1]', key: created.key })).status).toBe(
+			400
+		);
+		expect(
+			(await call('/tasks', { method: 'POST', body: '{"title":', key: created.key })).body.error
+				.code
+		).toBe('invalid_json');
+	});
+
+	it('answers 400 for invalid parameters and 405 for the wrong method', async () => {
+		const invalid = await call('/cost-items?year=zwanzig');
+		expect(invalid.status).toBe(400);
+		expect(invalid.body.error.message).toBe('"year" must be an integer.');
+		expect((await call('/leases?sort=name')).status).toBe(400);
+		expect((await call('/balances', { method: 'POST', body: '{}' })).status).toBe(405);
+		expect((await call('/tasks/x/done')).status).toBe(405);
+	});
+});
+
+describe('/api/v1/documents', () => {
+	it('uploads a file into the inbox, lists and downloads it', async () => {
+		const writer = await writeKey();
+		const uploaded = await call('/documents', {
+			method: 'POST',
+			key: writer,
+			body: upload({ name: 'Schornsteinfeger 2026' })
+		});
+		expect(uploaded.status).toBe(200);
+		expect(uploaded.body.data).toMatchObject({
+			name: 'Schornsteinfeger 2026.pdf',
+			mimeType: 'application/pdf',
+			size: 17,
+			propertyId: null,
+			expenseId: null
+		});
+		expect(uploaded.body.data).not.toHaveProperty('storageKey');
+		const { id } = uploaded.body.data;
+
+		const inbox = await call('/documents?unassigned=true');
+		expect(inbox.body.data).toMatchObject([{ id }]);
+		const file = await call(`/documents/${id}/file`);
+		expect(file.status).toBe(200);
+		expect(file.headers.get('content-type')).toBe('application/pdf');
+		expect(file.headers.get('content-disposition')).toContain('attachment');
+		expect(new TextDecoder().decode(file.body)).toBe('%PDF-1.4 Rechnung');
+		expect((await call('/documents/unknown/file')).status).toBe(404);
+	});
+
+	it('stores a file once per requestId and links it on upload', async () => {
+		const writer = await writeKey();
+		const { propertyId } = await seedUnit(db, 'a');
+		const requestId = '7d4f7c55-2a51-4d7c-9a0e-3c1f5b2b8e10';
+		const body = () => upload({ requestId, propertyId });
+		const first = await call('/documents', { method: 'POST', key: writer, body: body() });
+		const again = await call('/documents', { method: 'POST', key: writer, body: body() });
+		expect(first.body.data).toMatchObject({ id: requestId, propertyId });
+		expect(again.body.data).toEqual(first.body.data);
+		expect((await call('/documents')).body.data).toHaveLength(1);
+		expect((await call('/documents?unassigned=true')).body.data).toEqual([]);
+	});
+
+	it('answers an overlapping retry with the document of the call that won', async () => {
+		const writer = await writeKey();
+		const requestId = '0f8a2b7c-6c1e-4f55-8d1b-2a4e9c3d7b61';
+		const files = memoryStorage();
+		const put = files.put.bind(files);
+		let overlapped = false;
+		// While this call writes its file, the first call finishes and stores the document.
+		files.put = async (key, body, type) => {
+			await put(key, body, type);
+			if (overlapped) return;
+			overlapped = true;
+			await call('/documents', {
+				method: 'POST',
+				key: writer,
+				body: upload({ requestId, name: 'Erster' })
+			});
+		};
+		storage.current = files;
+		const retry = await call('/documents', {
+			method: 'POST',
+			key: writer,
+			body: upload({ requestId, name: 'Zweiter' })
+		});
+		expect(retry.status).toBe(200);
+		expect(retry.body.data).toMatchObject({ id: requestId, name: 'Erster.pdf' });
+		expect((await call('/documents')).body.data).toHaveLength(1);
+	});
+
+	it('says when a requestId is taken by a document of another account', async () => {
+		const writer = await writeKey();
+		const requestId = '3c9e6a1d-8b2f-4e7a-9d5c-1f0b2a3c4d5e';
+		const foreign = await storeDocument(db, contextB, {
+			id: requestId,
+			name: 'Fremd.pdf',
+			mimeType: 'application/pdf',
+			bytes: new TextEncoder().encode('%PDF-1.4 b')
+		});
+		expect(foreign.ok).toBe(true);
+		const taken = await call('/documents', {
+			method: 'POST',
+			key: writer,
+			body: upload({ requestId })
+		});
+		expect(taken.status).toBe(409);
+		expect(taken.body.error.code).toBe('request_id_taken');
+		expect((await call('/documents')).body.data).toEqual([]);
+	});
+
+	it('assigns a document from the inbox to an expense', async () => {
+		const writer = await writeKey();
+		const { propertyId } = await seedUnit(db, 'a');
+		const expense = await createExpense(db, contextA, {
+			date: '2026-03-01',
+			amount: 24000,
+			category: 'maintenance',
+			scope: { kind: 'property', id: propertyId },
+			description: 'Heizungswartung'
+		});
+		if (!expense.ok) throw new Error(expense.reason);
+		const { id } = (await call('/documents', { method: 'POST', key: writer, body: upload() })).body
+			.data;
+		const linked = await call(`/documents/${id}/links`, {
+			method: 'POST',
+			key: writer,
+			body: JSON.stringify({ expenseId: expense.id, propertyId })
+		});
+		expect(linked.body.data).toMatchObject({ id, expenseId: expense.id, propertyId });
+		expect((await call(`/documents?expenseId=${expense.id}`)).body.data).toHaveLength(1);
+		const foreign = await seedUnit(db, 'b');
+		const refused = await call(`/documents/${id}/links`, {
+			method: 'POST',
+			key: writer,
+			body: JSON.stringify({ propertyId: foreign.propertyId })
+		});
+		expect(refused.status).toBe(404);
+		expect(
+			(
+				await call('/documents/unknown/links', {
+					method: 'POST',
+					key: writer,
+					body: JSON.stringify({})
+				})
+			).status
+		).toBe(404);
+	});
+
+	it('refuses uploads without a write key, a file or a multipart body', async () => {
+		expect((await call('/documents', { method: 'POST', body: upload() })).body.error.code).toBe(
+			'forbidden'
+		);
+		const writer = await writeKey();
+		const missing = new FormData();
+		missing.set('name', 'Ohne Datei');
+		const noFile = await call('/documents', { method: 'POST', key: writer, body: missing });
+		expect(noFile.status).toBe(400);
+		expect(noFile.body.error.message).toBe('Send the file in the multipart field "file".');
+		const json = await call('/documents', { method: 'POST', key: writer, body: '{}' });
+		expect(json.status).toBe(415);
+		const empty = await call('/documents', {
+			method: 'POST',
+			key: writer,
+			body: upload({}, new File([''], 'leer.pdf'))
+		});
+		expect(empty.status).toBe(400);
+		const unknown = await call('/documents', {
+			method: 'POST',
+			key: writer,
+			body: upload({ color: 'blau' })
+		});
+		expect(unknown.body.error.message).toBe('Unknown parameter "color".');
+	});
+
+	it('refuses malformed multipart bodies and files over the limit', async () => {
+		const writer = await writeKey();
+		const twoFiles = upload();
+		twoFiles.append('file', new File(['%PDF-1.4 b'], 'b.pdf', { type: 'application/pdf' }));
+		expect(
+			(await call('/documents', { method: 'POST', key: writer, body: twoFiles })).body
+		).toEqual({
+			error: { code: 'invalid_input', message: 'Send exactly one file in the field "file".' }
+		});
+		const fileAsName = upload();
+		fileAsName.set('name', new File(['x'], 'x.txt'));
+		expect(
+			(await call('/documents', { method: 'POST', key: writer, body: fileAsName })).body.error
+				.message
+		).toBe('"name" must be text, not a file.');
+		const textAsFile = new FormData();
+		textAsFile.set('file', 'kein PDF');
+		expect(
+			(await call('/documents', { method: 'POST', key: writer, body: textAsFile })).status
+		).toBe(400);
+		const large = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'gross.pdf');
+		const tooLarge = await call('/documents', {
+			method: 'POST',
+			key: writer,
+			body: upload({}, large)
+		});
+		expect(tooLarge.status).toBe(413);
+		expect(tooLarge.body.error.message).toBe('The file may have at most 10 MB.');
+		const huge = new File([new Uint8Array(11 * 1024 * 1024)], 'riesig.pdf');
+		// Send the encoded multipart bytes as they arrive over HTTP. Cancelling Node 24's
+		// FormData encoder mid-upload can otherwise enqueue into an already closed stream.
+		const body = await new Response(upload({}, huge)).blob();
+		const oversized = await call('/documents', { method: 'POST', key: writer, body });
+		expect(oversized.status).toBe(413);
+		expect(oversized.body.error.code).toBe('too_large');
+		const broken = await POST({
+			request: new Request('http://localhost/api/v1/documents', {
+				method: 'POST',
+				headers: {
+					authorization: `Bearer ${writer}`,
+					'content-type': 'multipart/form-data; boundary=x'
+				},
+				body: 'not multipart'
+			}),
+			url: new URL('http://localhost/api/v1/documents'),
+			params: { path: 'documents' },
+			locals: { db, user: undefined },
+			getClientAddress: () => '10.0.0.1'
+		} as never);
+		expect(broken.status).toBe(400);
+	});
+
+	it('lists the upload and the download in the index, but not as MCP tools', async () => {
+		const { body } = await call('');
+		expect(body.operations).toContainEqual(
+			expect.objectContaining({ method: 'POST', path: '/api/v1/documents', body: 'multipart' })
+		);
+		for (const path of [
+			'/api/v1/documents/{id}/file',
+			'/api/v1/statements/{id}/leases/{leaseId}/pdf'
+		]) {
+			const download = body.operations.find(
+				(operation: { path: string }) => operation.path === path
+			);
+			expect(download).toBeDefined();
+			expect(download).not.toHaveProperty('tool');
+		}
+	});
+});
+
+describe('/api/v1/statements/{id}/leases/{leaseId}/pdf', () => {
+	it('returns the correct approved letter for each tenancy and rejects drafts and other accounts', async () => {
+		const statementId = (await createReferenceData(db, contextA, referenceCase('mieterwechsel')!))!;
+		const draft = (await getStatement(db, 'a', statementId))!;
+		// Two tenancies of the same unit in the same statement period.
+		const leaseId = draft.result.leases.find(
+			(lease) => lease.tenants[0].firstName === 'Petra'
+		)!.leaseId;
+		const nextId = draft.result.leases.find(
+			(lease) => lease.tenants[0].firstName === 'Deniz'
+		)!.leaseId;
+		const url = (id: string) => `/statements/${statementId}/leases/${id}/pdf`;
+
+		// Drafts are not approved yet.
+		const before = await call(url(leaseId));
+		expect(before.status).toBe(404);
+		expect(before.body.error.code).toBe('not_found');
+
+		// Approve the statement and download the PDF with a read key.
+		const approved = await approveStatement(
+			db,
+			contextA,
+			statementId,
+			{
+				lateApprovalJustified: false,
+				note: null,
+				recipientVersion: draft.recipientVersion ?? undefined,
+				confirmedRecipientIds: Object.values(draft.recipients)
+					.filter((recipient) => recipient.reviewReason)
+					.map((recipient) => recipient.leaseId)
+			},
+			{ today: '2026-03-01' }
+		);
+		expect(approved).toMatchObject({ ok: true });
+
+		const pdf = await call(url(leaseId));
+		expect(pdf.status).toBe(200);
+		expect(pdf.headers.get('content-type')).toBe('application/pdf');
+		expect(pdf.headers.get('cache-control')).toBe('private, no-store');
+		const filename = pdf.headers.get('content-disposition');
+		expect(filename).toContain('.pdf"');
+		const text = await pdfText(pdf.body);
+		expect(text).toContain('Petra Schulz');
+		expect(text).not.toContain('Deniz');
+		const next = await call(url(nextId));
+		expect(next.status).toBe(200);
+		expect(next.headers.get('content-disposition')).not.toBe(filename);
+		const nextText = await pdfText(next.body);
+		expect(nextText).toContain('Deniz');
+		expect(nextText).not.toContain('Petra Schulz');
+
+		// As for other REST routes, the path takes precedence over query parameters.
+		const repeat = await call(url(leaseId) + `?id=other&leaseId=${nextId}`);
+		expect(repeat.headers.get('content-disposition')).toBe(filename);
+		expect(await pdfText(repeat.body)).toBe(text);
+
+		// Unknown lease or other account are rejected with 404.
+		expect((await call(url('unknown'))).status).toBe(404);
+		const otherKey = await createApiKey(db, contextB, {
+			name: 'Other',
+			scope: 'read',
+			lifetimeDays: 30
+		});
+		if (!otherKey.ok) throw new Error(otherKey.reason);
+		expect((await call(url(leaseId), { key: otherKey.key })).status).toBe(404);
+	});
+});
